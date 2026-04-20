@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Método Nicolas PRO ELITE FINAL</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body{margin:0;font-family:Arial;background:#0b0b0b;color:#fff}
+.container{padding:20px;max-width:900px;margin:auto}
+.card{background:#111;padding:15px;border-radius:10px;margin-bottom:10px}
+input,select{width:100%;padding:10px;margin:5px 0;border-radius:8px;border:none}
+button{width:100%;padding:15px;background:#22c55e;border:none;border-radius:10px}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2 style="text-align:center">MÉTODO NICOLAS PRO ELITE FINAL</h2>
+
+<!-- ANAMNESE -->
+<div class="card">
+<h3>Anamnese</h3>
+<input id="nome" placeholder="Nome">
+<input id="idade" placeholder="Idade">
+<input id="peso" placeholder="Peso">
+<input id="altura" placeholder="Altura">
+<input id="imc" placeholder="IMC">
+</div>
+
+<!-- LESÕES -->
+<div class="card">
+<h3>Lesões</h3>
+<select id="joelho">
+<option>Nenhuma</option>
+<option>LCA</option>
+<option>Menisco</option>
+<option>Condromalácia</option>
+<option>Tendinite patelar</option>
+</select>
+
+<select id="ombro">
+<option>Nenhuma</option>
+<option>Manguito rotador</option>
+<option>Luxação</option>
+<option>Impacto</option>
+</select>
+
+<select id="coluna">
+<option>Nenhuma</option>
+<option>Hérnia de disco</option>
+<option>Lombalgia</option>
+<option>Escoliose</option>
+</select>
+
+<select id="tornozelo">
+<option>Nenhuma</option>
+<option>Entorse</option>
+<option>Instabilidade</option>
+<option>Tendinite</option>
+</select>
+</div>
+
+<!-- POSTURA -->
+<div class="card">
+<h3>Postura</h3>
+<select id="postura" multiple size="10">
+<option>Hiperlordose lombar</option>
+<option>Hipercifose torácica</option>
+<option>Escápula alada</option>
+<option>Joelho valgo</option>
+<option>Joelho varo</option>
+<option>Pronação</option>
+<option>Supinação</option>
+<option>Ombros protraídos</option>
+<option>Cabeça anteriorizada</option>
+<option>Anteversão pélvica</option>
+</select>
+</div>
+
+<!-- CARDIO -->
+<div class="card">
+<h3>Cardio</h3>
+<input id="fcR" placeholder="FC repouso">
+<input id="fcP" placeholder="FC pós">
+<input id="dist" placeholder="Distância">
+<input id="tempo" placeholder="Tempo">
+</div>
+
+<!-- CIRCUNFERÊNCIA -->
+<div class="card">
+<h3>Circunferência</h3>
+<input id="bracoD" placeholder="Braço D">
+<input id="bracoE" placeholder="Braço E">
+<input id="coxaD" placeholder="Coxa D">
+<input id="coxaE" placeholder="Coxa E">
+<input id="pantD" placeholder="Panturrilha D">
+<input id="pantE" placeholder="Panturrilha E">
+<input id="cintura" placeholder="Cintura">
+<input id="quadril" placeholder="Quadril">
+</div>
+
+<!-- FORÇA -->
+<div class="card">
+<h3>Força</h3>
+<input id="fd" placeholder="Direita">
+<input id="fe" placeholder="Esquerda">
+</div>
+
+<!-- FUNCIONAL -->
+<div class="card">
+<h3>Funcional</h3>
+<input id="iso" placeholder="Prancha">
+<input id="agach" placeholder="Agachamento">
+</div>
+
+<!-- MOBILIDADE -->
+<div class="card">
+<h3>Mobilidade</h3>
+<select id="posterior"><option>Normal</option><option>Encurtado</option></select>
+<select id="quadrilMob"><option>Normal</option><option>Limitado</option></select>
+</div>
+
+<button onclick="calc()">CALCULAR</button>
+<button onclick="pdf()">GERAR PDF</button>
+
+</div>
+
+<script>
+
+let R={};
+
+function get(id){return parseFloat(document.getElementById(id).value)||0;}
+
+function calc(){
+
+R.nome=document.getElementById("nome").value;
+R.idade=get("idade");
+R.imc=get("imc");
+
+R.fcR=get("fcR");
+R.fcP=get("fcP");
+
+R.vo2=(get("dist")/(get("tempo")||1))*0.2;
+R.rcq=get("cintura")/(get("quadril")||1);
+
+R.fd=get("fd");
+R.fe=get("fe");
+
+R.iso=get("iso");
+R.agach=get("agach");
+
+R.posterior=document.getElementById("posterior").value;
+R.quadrilMob=document.getElementById("quadrilMob").value;
+
+R.posturas=[...document.getElementById("postura").selectedOptions].map(o=>o.value);
+
+R.lesoes=[
+document.getElementById("joelho").value,
+document.getElementById("ombro").value,
+document.getElementById("coluna").value,
+document.getElementById("tornozelo").value
+].filter(l=>l!="Nenhuma");
+
+}
+
+// ===== PDF =====
+
+function pdf(){
+
+const { jsPDF }=window.jspdf;
+let doc=new jsPDF();
+let y=20;
+
+function bloco(titulo,txt){
+doc.setFontSize(14);
+doc.text(titulo,20,y); y+=8;
+doc.setFontSize(11);
+let linhas=doc.splitTextToSize(txt,170);
+
+linhas.forEach(l=>{
+if(y>270){doc.addPage();y=20;}
+doc.text(l,20,y); y+=6;
+});
+y+=8;
+}
+
+// ===== LESÕES COMPLETAS =====
+let txtLesao="";
+
+R.lesoes.forEach(l=>{
+
+if(l=="LCA"){
+txtLesao+=`
+LCA:
+Causa: instabilidade ligamentar anterior
+Consequência: falseio, perda de estabilidade e risco de nova lesão
+
+Exercícios:
+- agachamento em cadeia fechada
+- avanço controlado
+- treino proprioceptivo
+- fortalecimento de posterior de coxa\n\n`;
+}
+
+if(l=="Menisco"){
+txtLesao+=`
+Menisco:
+Causa: torção com carga
+Consequência: dor, estalo e limitação de movimento
+
+Exercícios:
+- agachamento parcial
+- leg press leve
+- controle de rotação do joelho\n\n`;
+}
+
+if(l=="Condromalácia"){
+txtLesao+=`
+Condromalácia:
+Causa: desalinhamento patelar
+Consequência: dor anterior no joelho
+
+Exercícios:
+- fortalecimento do VMO
+- isometria de quadríceps
+- controle de joelho valgo\n\n`;
+}
+
+if(l=="Tendinite patelar"){
+txtLesao+=`
+Tendinite patelar:
+Causa: sobrecarga repetitiva
+Consequência: dor infra-patelar
+
+Exercícios:
+- exercício excêntrico de quadríceps
+- controle de impacto
+- redução de volume de treino\n\n`;
+}
+
+if(l=="Manguito rotador"){
+txtLesao+=`
+Manguito rotador:
+Causa: fraqueza estabilizadora
+Consequência: dor e limitação de movimento
+
+Exercícios:
+- rotação externa com elástico
+- elevação lateral leve
+- fortalecimento escapular\n\n`;
+}
+
+if(l=="Luxação"){
+txtLesao+=`
+Luxação:
+Causa: instabilidade articular
+Consequência: risco de recidiva
+
+Exercícios:
+- estabilização muscular
+- controle motor
+- fortalecimento progressivo\n\n`;
+}
+
+if(l=="Impacto"){
+txtLesao+=`
+Impacto subacromial:
+Causa: conflito mecânico
+Consequência: dor ao elevar braço
+
+Exercícios:
+- mobilidade escapular
+- fortalecimento posterior de ombro\n\n`;
+}
+
+if(l=="Hérnia de disco"){
+txtLesao+=`
+Hérnia de disco:
+Causa: compressão discal
+Consequência: dor irradiada
+
+Exercícios:
+- McKenzie
+- estabilização lombar
+- core\n\n`;
+}
+
+if(l=="Lombalgia"){
+txtLesao+=`
+Lombalgia:
+Causa: sobrecarga mecânica
+Consequência: dor e rigidez
+
+Exercícios:
+- fortalecimento de core
+- mobilidade lombar\n\n`;
+}
+
+if(l=="Escoliose"){
+txtLesao+=`
+Escoliose:
+Causa: desvio lateral da coluna
+Consequência: assimetria muscular
+
+Exercícios:
+- correção postural
+- fortalecimento unilateral\n\n`;
+}
+
+if(l=="Entorse"){
+txtLesao+=`
+Entorse:
+Causa: torção ligamentar
+Consequência: instabilidade
+
+Exercícios:
+- propriocepção
+- fortalecimento estabilizador\n\n`;
+}
+
+if(l=="Instabilidade"){
+txtLesao+=`
+Instabilidade articular:
+Causa: déficit muscular
+Consequência: risco de lesão
+
+Exercícios:
+- treino neuromuscular
+- controle motor\n\n`;
+}
+
+if(l=="Tendinite"){
+txtLesao+=`
+Tendinite:
+Causa: sobrecarga
+Consequência: inflamação
+
+Exercícios:
+- controle de carga
+- fortalecimento progressivo\n\n`;
+}
+
+});
+
+
+// ===== POSTURA COMPLETA =====
+let txtPostura="";
+
+R.posturas.forEach(p=>{
+
+if(p=="Hiperlordose lombar"){
+txtPostura+=`
+Hiperlordose lombar:
+Causa: encurtamento do iliopsoas
+Consequência: sobrecarga lombar
+
+Fortalecer:
+- glúteo máximo
+- core
+
+Alongar:
+- flexores de quadril\n\n`;
+}
+
+if(p=="Hipercifose torácica"){
+txtPostura+=`
+Hipercifose torácica:
+Causa: encurtamento peitoral
+Consequência: dor cervical
+
+Fortalecer:
+- dorsal
+- romboides
+
+Alongar:
+- peitoral\n\n`;
+}
+
+if(p=="Escápula alada"){
+txtPostura+=`
+Escápula alada:
+Causa: fraqueza serrátil
+Consequência: instabilidade escapular
+
+Fortalecer:
+- serrátil anterior
+
+Alongar:
+- peitoral\n\n`;
+}
+
+if(p=="Joelho valgo"){
+txtPostura+=`
+Joelho valgo:
+Causa: fraqueza glúteo médio
+Consequência: sobrecarga medial
+
+Fortalecer:
+- glúteo médio
+
+Alongar:
+- adutores\n\n`;
+}
+
+if(p=="Joelho varo"){
+txtPostura+=`
+Joelho varo:
+Causa: desequilíbrio lateral
+Consequência: sobrecarga lateral
+
+Fortalecer:
+- adutores
+
+Alongar:
+- abdutores\n\n`;
+}
+
+if(p=="Pronação"){
+txtPostura+=`
+Pronação:
+Causa: colapso do arco plantar
+Consequência: instabilidade
+
+Fortalecer:
+- tibial posterior
+
+Alongar:
+- panturrilha\n\n`;
+}
+
+if(p=="Supinação"){
+txtPostura+=`
+Supinação:
+Causa: rigidez lateral
+Consequência: baixa absorção de impacto
+
+Fortalecer:
+- fibulares
+
+Alongar:
+- cadeia lateral\n\n`;
+}
+
+if(p=="Ombros protraídos"){
+txtPostura+=`
+Ombros protraídos:
+Causa: encurtamento peitoral
+Consequência: dor cervical
+
+Fortalecer:
+- romboides
+
+Alongar:
+- peitoral\n\n`;
+}
+
+if(p=="Cabeça anteriorizada"){
+txtPostura+=`
+Cabeça anteriorizada:
+Causa: postura inadequada
+Consequência: dor cervical
+
+Fortalecer:
+- flexores profundos
+
+Alongar:
+- trapézio\n\n`;
+}
+
+if(p=="Anteversão pélvica"){
+txtPostura+=`
+Anteversão pélvica:
+Causa: encurtamento flexores
+Consequência: aumento lordose
+
+Fortalecer:
+- glúteos
+
+Alongar:
+- iliopsoas\n\n`;
+}
+
+});
+// ===== CARDIO =====
+bloco("CARDIO",
+`VO2: ${R.vo2.toFixed(1)}
+FC recuperação: ${R.fcP-R.fcR}
+
+Leitura clínica:
+${R.vo2<30?"Baixa eficiência cardiorrespiratória com recuperação lenta":"Boa eficiência cardiovascular"}
+
+Impacto:
+${R.vo2<30?"Baixa resistência e recuperação lenta":"Boa capacidade aeróbica"}
+
+Correção:
+- treino contínuo
+- intervalado progressivo`);
+// ===== FORÇA =====
+let indice=(R.fd/(R.fe||1)).toFixed(2);
+
+bloco("FORÇA",
+`Índice: ${indice}
+
+Leitura:
+${Math.abs(R.fd-R.fe)>5?"Assimetria relevante":"Equilíbrio adequado"}`);
+
+// ===== FUNCIONAL =====
+bloco("FUNCIONAL",
+`Prancha: ${R.iso}
+Agachamento: ${R.agach}
+
+Leitura:
+${R.iso<30?"Core instável":"Core eficiente"}`);
+
+// ===== MOBILIDADE =====
+bloco("MOBILIDADE",
+`Posterior: ${R.posterior}
+Quadril: ${R.quadrilMob}`);
+// GARANTIR TEXTO
+if(txtLesao===""){
+txtLesao="Sem lesões relevantes identificadas.";
+}
+
+if(txtPostura===""){
+txtPostura="Sem desvios posturais relevantes.";
+}
+
+// MOSTRAR NO PDF
+bloco("ANÁLISE DE LESÕES", txtLesao);
+bloco("ANÁLISE POSTURAL", txtPostura);
+
+// ===== CRUZAMENTO FINAL =====
+
+let cruzamento="";
+// ===== INTEGRAÇÃO DE LESÕES COMPLETA =====
+R.lesoes.forEach(l=>{
+
+if(l=="LCA"){
+cruzamento+=`
+LCA:
+Instabilidade ligamentar com risco de falseio.
+Intervenção:
+- posterior de coxa
+- propriocepção
+- controle de carga\n\n`;
+}
+
+if(l=="Menisco"){
+cruzamento+=`
+Menisco:
+Sobrecarga rotacional com impacto articular.
+Intervenção:
+- controle de rotação
+- fortalecimento de quadríceps\n\n`;
+}
+
+if(l=="Condromalácia"){
+cruzamento+=`
+Condromalácia:
+Desalinhamento patelar.
+Intervenção:
+- VMO
+- controle de valgo\n\n`;
+}
+
+if(l=="Tendinite patelar"){
+cruzamento+=`
+Tendinite patelar:
+Sobrecarga repetitiva.
+Intervenção:
+- excêntrico de quadríceps
+- controle de impacto\n\n`;
+}
+
+if(l=="Manguito rotador"){
+cruzamento+=`
+Manguito rotador:
+Déficit de estabilização.
+Intervenção:
+- rotação externa
+- estabilização escapular\n\n`;
+}
+
+if(l=="Luxação"){
+cruzamento+=`
+Luxação:
+Instabilidade articular.
+Intervenção:
+- fortalecimento estabilizador
+- controle motor\n\n`;
+}
+
+if(l=="Impacto"){
+cruzamento+=`
+Impacto:
+Conflito mecânico no ombro.
+Intervenção:
+- mobilidade escapular
+- fortalecimento posterior\n\n`;
+}
+
+if(l=="Hérnia de disco"){
+cruzamento+=`
+Hérnia de disco:
+Compressão neural.
+Intervenção:
+- core
+- McKenzie\n\n`;
+}
+
+if(l=="Lombalgia"){
+cruzamento+=`
+Lombalgia:
+Sobrecarga lombar.
+Intervenção:
+- core
+- mobilidade\n\n`;
+}
+
+if(l=="Escoliose"){
+cruzamento+=`
+Escoliose:
+Desvio estrutural.
+Intervenção:
+- fortalecimento unilateral
+- correção postural\n\n`;
+}
+
+if(l=="Entorse"){
+cruzamento+=`
+Entorse:
+Lesão ligamentar.
+Intervenção:
+- propriocepção
+- estabilidade\n\n`;
+}
+
+if(l=="Instabilidade"){
+cruzamento+=`
+Instabilidade:
+Déficit neuromuscular.
+Intervenção:
+- controle motor
+- fortalecimento\n\n`;
+}
+
+if(l=="Tendinite"){
+cruzamento+=`
+Tendinite:
+Inflamação por sobrecarga.
+Intervenção:
+- controle de carga
+- fortalecimento progressivo\n\n`;
+}
+// ===== INTEGRAÇÃO POSTURAL COMPLETA =====
+R.posturas.forEach(p=>{
+
+if(p=="Hiperlordose lombar"){
+cruzamento+=`
+Hiperlordose lombar:
+Causa: encurtamento dos flexores de quadril e fraqueza de glúteos.
+Consequência: sobrecarga lombar e dor.
+
+Fortalecer:
+- glúteo máximo (hip thrust, ponte)
+- core (prancha)
+
+Alongar:
+- iliopsoas
+- reto femoral
+
+Intervenção:
+- correção pélvica
+- controle do core\n\n`;
+}
+
+if(p=="Hipercifose torácica"){
+cruzamento+=`
+Hipercifose torácica:
+Causa: encurtamento de peitoral e fraqueza dorsal.
+Consequência: dor cervical e postura fechada.
+
+Fortalecer:
+- romboides (remada)
+- dorsal
+
+Alongar:
+- peitoral maior e menor
+
+Intervenção:
+- reeducação escapular\n\n`;
+}
+
+if(p=="Escápula alada"){
+cruzamento+=`
+Escápula alada:
+Causa: fraqueza do serrátil anterior.
+Consequência: instabilidade do ombro.
+
+Fortalecer:
+- serrátil anterior (punch, wall slide)
+
+Alongar:
+- peitoral
+
+Intervenção:
+- controle escapular\n\n`;
+}
+
+if(p=="Joelho valgo"){
+cruzamento+=`
+Joelho valgo:
+Causa: fraqueza do glúteo médio.
+Consequência: sobrecarga medial do joelho.
+
+Fortalecer:
+- glúteo médio (abdução, mini band)
+
+Alongar:
+- adutores
+
+Intervenção:
+- correção de alinhamento no agachamento\n\n`;
+}
+
+if(p=="Joelho varo"){
+cruzamento+=`
+Joelho varo:
+Causa: desequilíbrio lateral.
+Consequência: sobrecarga lateral do joelho.
+
+Fortalecer:
+- adutores
+
+Alongar:
+- abdutores
+
+Intervenção:
+- ajuste biomecânico\n\n`;
+}
+
+if(p=="Pronação"){
+cruzamento+=`
+Pronação:
+Causa: colapso do arco plantar.
+Consequência: instabilidade e sobrecarga.
+
+Fortalecer:
+- tibial posterior
+- músculos do pé
+
+Alongar:
+- panturrilha
+
+Intervenção:
+- controle do pé\n\n`;
+}
+
+if(p=="Supinação"){
+cruzamento+=`
+Supinação:
+Causa: rigidez lateral.
+Consequência: baixa absorção de impacto.
+
+Fortalecer:
+- fibulares
+
+Alongar:
+- cadeia lateral
+
+Intervenção:
+- mobilidade do tornozelo\n\n`;
+}
+
+if(p=="Ombros protraídos"){
+cruzamento+=`
+Ombros protraídos:
+Causa: encurtamento peitoral.
+Consequência: dor cervical e anteriorização.
+
+Fortalecer:
+- romboides
+- trapézio médio
+
+Alongar:
+- peitoral
+
+Intervenção:
+- reeducação postural\n\n`;
+}
+
+if(p=="Cabeça anteriorizada"){
+cruzamento+=`
+Cabeça anteriorizada:
+Causa: fraqueza cervical profunda.
+Consequência: dor cervical.
+
+Fortalecer:
+- flexores profundos do pescoço
+
+Alongar:
+- trapézio superior
+
+Intervenção:
+- ajuste da posição da cabeça\n\n`;
+}
+
+if(p=="Anteversão pélvica"){
+cruzamento+=`
+Anteversão pélvica:
+Causa: encurtamento de flexores.
+Consequência: aumento da lordose.
+
+Fortalecer:
+- glúteos
+- core
+
+Alongar:
+- iliopsoas
+
+Intervenção:
+- controle pélvico\n\n`;
+}
+
+});
+});
+// CARDIO + IMC
+if(R.vo2<30 && R.imc>25){
+cruzamento+="Sistema cardiorrespiratório comprometido associado a risco metabólico elevado.\n\n";
+}
+
+// MOBILIDADE + POSTURA
+if(R.posterior=="Encurtado" && R.posturas.includes("Hiperlordose lombar")){
+cruzamento+="Encurtamento da cadeia posterior impactando diretamente a mecânica lombar e aumentando sobrecarga na coluna.\n\n";
+}
+
+// FORÇA
+if(Math.abs(R.fd-R.fe)>5){
+cruzamento+="Assimetria neuromuscular significativa aumentando risco de lesão e queda de performance.\n\n";
+}
+
+// CORE
+if(R.iso<30){
+cruzamento+="Déficit de estabilização central comprometendo eficiência do movimento e controle corporal.\n\n";
+}
+
+// EXTRA (FUNCIONAL)
+if(R.agach<30){
+cruzamento+="Baixa resistência muscular em membros inferiores impactando desempenho funcional.\n\n";
+}
+bloco("DIAGNÓSTICO INTEGRADO", cruzamento);
+doc.save("relatorio_clinico_final.pdf");
+
+}
+
+</script>
+</body>
+</html>
